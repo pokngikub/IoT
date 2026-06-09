@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Blynk Dashboard</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: sans-serif; }
+    .db-wrap {
+      padding: 1.5rem; min-height: 100vh;
+      background: linear-gradient(135deg, #ff6ec7, #ff9a3c, #ffe04b, #44e07b, #38bdf8, #818cf8, #c084fc);
+      background-size: 400% 400%;
+      animation: rainbowShift 8s ease infinite;
+    }
+    @keyframes rainbowShift {
+      0%   { background-position: 0% 50%; }
+      50%  { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+    .db-header { display: flex; align-items: center; gap: 12px; margin-bottom: 1.5rem; }
+    .db-logo {
+      width: 44px; height: 44px; border-radius: 8px;
+      background: rgba(255,255,255,0.45); backdrop-filter: blur(8px);
+      display: flex; align-items: center; justify-content: center;
+      border: 1px solid rgba(255,255,255,0.6);
+    }
+    .db-title { font-size: 22px; font-weight: 500; color: #111; }
+    .db-sub { font-size: 13px; color: #333; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+    .card {
+      background: rgba(255,255,255,0.45); backdrop-filter: blur(14px);
+      border: 1px solid rgba(255,255,255,0.6); border-radius: 12px;
+      padding: 1.25rem; position: relative; overflow: hidden;
+    }
+    .card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; }
+    .card-blue::before   { background: linear-gradient(90deg, #818cf8, #38bdf8); }
+    .card-green::before  { background: linear-gradient(90deg, #34d399, #a3e635); }
+    .card-purple::before { background: linear-gradient(90deg, #c084fc, #f472b6); }
+    .card-orange::before { background: linear-gradient(90deg, #fb923c, #fbbf24); }
+    .card-pink::before   { background: linear-gradient(90deg, #f472b6, #a78bfa, #38bdf8); }
+    .card-label { font-size: 12px; color: #222; margin-bottom: 8px; display: flex; align-items: center; gap: 6px; font-weight: 500; }
+    .card-body  { display: flex; align-items: center; justify-content: space-between; }
+    .switch-label-text { font-size: 15px; font-weight: 500; color: #111; }
+    .val-big  { font-size: 28px; font-weight: 500; color: #111; }
+    .val-unit { font-size: 13px; color: #444; margin-left: 4px; }
+    .slider-sub { font-size: 13px; color: #333; }
+    .status-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; margin-right: 6px; }
+    .dot-on  { background: #059669; box-shadow: 0 0 0 3px rgba(5,150,105,0.2); }
+    .dot-off { background: #888; }
+    .toggle-btn { width: 52px; height: 28px; border-radius: 14px; border: none; cursor: pointer; position: relative; transition: background 0.2s; }
+    .toggle-btn.on  { background: linear-gradient(90deg, #818cf8, #38bdf8); }
+    .toggle-btn.off { background: rgba(0,0,0,0.15); border: 1px solid rgba(0,0,0,0.2); }
+    .toggle-knob { width: 22px; height: 22px; border-radius: 50%; background: white; position: absolute; top: 3px; transition: left 0.2s; box-shadow: 0 1px 4px rgba(0,0,0,0.25); }
+    .toggle-btn.on  .toggle-knob { left: 27px; }
+    .toggle-btn.off .toggle-knob { left: 3px; }
+    .slider-row { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
+    input[type=range] { -webkit-appearance: none; flex: 1; height: 4px; background: rgba(0,0,0,0.15); border-radius: 2px; outline: none; }
+    input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; border-radius: 50%; background: white; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,0.25); }
+    .gauge-bar  { height: 8px; border-radius: 4px; background: rgba(0,0,0,0.15); overflow: hidden; }
+    .gauge-fill { height: 100%; border-radius: 4px; background: linear-gradient(90deg, #34d399, #fbbf24, #fb923c); transition: width 0.3s; }
+    .gauge-labels { display: flex; justify-content: space-between; font-size: 11px; color: #444; margin-bottom: 4px; }
+    .label-display {
+      font-size: 15px; font-weight: 500; color: #111;
+      background: rgba(255,255,255,0.4); border: 1px solid rgba(0,0,0,0.15);
+      border-radius: 8px; padding: 8px 12px; margin-top: 10px;
+      min-height: 38px; word-break: break-all;
+    }
+    .send-btn {
+      background: rgba(255,255,255,0.4); border: 1px solid rgba(0,0,0,0.2);
+      border-radius: 8px; padding: 6px 14px; font-size: 13px;
+      cursor: pointer; color: #111; transition: background 0.15s; white-space: nowrap;
+    }
+    .send-btn:hover { background: rgba(255,255,255,0.65); }
+    .led-wrap { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
+    .led-circle { width: 28px; height: 28px; border-radius: 50%; border: 2px solid; display: flex; align-items: center; justify-content: center; }
+    .led-on  { background: rgba(52,211,153,0.25); border-color: #059669; }
+    .led-off { background: rgba(0,0,0,0.08); border-color: rgba(0,0,0,0.2); }
+    .led-inner { width: 14px; height: 14px; border-radius: 50%; }
+    .led-inner-on  { background: #059669; }
+    .led-inner-off { background: rgba(0,0,0,0.2); }
+    .status-text { font-size: 14px; font-weight: 500; }
+    .status-on  { color: #065f46; }
+    .status-off { color: #444; }
+    .led-sub { font-size: 12px; color: #555; }
+    .api-note { font-size: 11px; color: #444; margin-top: 8px; display: flex; align-items: center; gap: 4px; }
+    .refresh-btn {
+      margin-left: auto; background: rgba(255,255,255,0.4); border: 1px solid rgba(0,0,0,0.2);
+      border-radius: 8px; padding: 6px 12px; cursor: pointer;
+      color: #111; font-size: 13px; display: flex; align-items: center; gap: 6px; transition: background 0.15s;
+    }
+    .refresh-btn:hover { background: rgba(255,255,255,0.65); }
+    .spin { animation: spin 1s linear infinite; }
+    @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    .toast {
+      position: fixed; bottom: 1rem; right: 1rem; padding: 8px 16px;
+      border-radius: 8px; font-size: 13px; opacity: 0;
+      transition: opacity 0.3s; pointer-events: none; z-index: 999;
+    }
+    .toast.show { opacity: 1; }
+    .toast.ok  { background: rgba(52,211,153,0.9); color: #111; border: 1px solid rgba(0,0,0,0.1); }
+    .toast.err { background: rgba(239,68,68,0.9);  color: #111; border: 1px solid rgba(0,0,0,0.1); }
+    .full-width { grid-column: 1 / -1; }
+    .label-input-row { display: flex; gap: 8px; margin-top: 10px; }
+    .label-input-row input[type=text] {
+      flex: 1; background: rgba(255,255,255,0.4); border: 1px solid rgba(0,0,0,0.2);
+      border-radius: 8px; padding: 7px 12px; color: #111; font-size: 14px; outline: none;
+    }
+    .label-input-row input[type=text]::placeholder { color: #666; }
+    .temp-range-row { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+    .temp-range-row label { font-size: 13px; color: #333; }
+    .temp-set-val { font-size: 13px; font-weight: 500; min-width: 30px; color: #111; }
+  </style>
+</head>
+<body>
+
+<div class="db-wrap">
+  <div class="db-header">
+    <div class="db-logo">
+      <i class="ti ti-cpu" style="color:#111;font-size:22px"></i>
+    </div>
+    <div>
+      <div class="db-title">Blynk Dashboard</div>
+      <div class="db-sub">ควบคุมอุปกรณ์ผ่าน HTTP API</div>
+    </div>
+    <button class="refresh-btn" onclick="refreshAll()" aria-label="รีเฟรชทั้งหมด">
+      <i class="ti ti-refresh" id="refreshIcon"></i> รีเฟรช
+    </button>
+  </div>
+
+  <div class="grid">
+
+    <!-- ปุ่มเปิดปิด V0 -->
+    <div class="card card-blue">
+      <div class="card-label"><i class="ti ti-toggle-right"></i> ปุ่มเปิดปิด</div>
+      <div class="card-body">
+        <div style="display:flex;align-items:center;gap:8px">
+          <span class="status-dot" id="switchDot"></span>
+          <span class="switch-label-text" id="switchLabel">กำลังโหลด...</span>
+        </div>
+        <button class="toggle-btn off" id="toggleBtn" onclick="toggleSwitch()" aria-label="เปิด/ปิด">
+          <div class="toggle-knob"></div>
+        </button>
+      </div>
+      <div class="api-note"><i class="ti ti-link"></i> V0 — GET / UPDATE</div>
+    </div>
+
+    <!-- ปรับค่าแสง V2 -->
+    <div class="card card-purple">
+      <div class="card-label"><i class="ti ti-sun"></i> ปรับค่าแสง</div>
+      <div style="display:flex;justify-content:space-between;align-items:baseline;margin-top:4px">
+        <span class="slider-sub">ความสว่าง</span>
+        <div><span class="val-big" id="brightnessVal">128</span><span class="val-unit">/255</span></div>
+      </div>
+      <div class="slider-row">
+        <i class="ti ti-sun-off" style="font-size:16px;color:#555"></i>
+        <input type="range" min="0" max="255" value="128" step="1" id="brightnessSlider"
+          oninput="updateBrightness(this.value)" onchange="sendBrightness(this.value)">
+        <i class="ti ti-sun" style="font-size:16px;color:#b45309"></i>
+      </div>
+      <div class="api-note"><i class="ti ti-link"></i> V2 — UPDATE</div>
+    </div>
+
+    <!-- สถานะการทำงาน V1 -->
+    <div class="card card-green">
+      <div class="card-label"><i class="ti ti-activity"></i> สถานะการทำงาน</div>
+      <div class="led-wrap">
+        <div class="led-circle led-off" id="ledCircle">
+          <div class="led-inner led-inner-off" id="ledInner"></div>
+        </div>
+        <div>
+          <div class="status-text status-off" id="ledStatus">ออฟไลน์</div>
+          <div class="led-sub" id="ledVal">V1 = 0</div>
+        </div>
+        <div style="margin-left:auto;display:flex;gap:8px">
+          <button class="send-btn" onclick="setLed(1)">เปิด</button>
+          <button class="send-btn" onclick="setLed(0)">ปิด</button>
+        </div>
+      </div>
+      <div class="api-note"><i class="ti ti-link"></i> V1 — UPDATE</div>
+    </div>
+
+    <!-- ค่าอุณหภูมิ V3 -->
+    <div class="card card-orange">
+      <div class="card-label"><i class="ti ti-thermometer"></i> ค่าอุณหภูมิ</div>
+      <div style="display:flex;align-items:baseline;gap:4px;margin-top:4px;margin-bottom:10px">
+        <span class="val-big" id="tempVal">--</span><span class="val-unit">°C</span>
+      </div>
+      <div class="gauge-labels"><span>0°C</span><span>50°C</span><span>100°C</span></div>
+      <div class="gauge-bar"><div class="gauge-fill" id="tempGauge" style="width:0%"></div></div>
+      <div class="temp-range-row">
+        <label>ตั้งค่า:</label>
+        <input type="range" min="0" max="100" value="25" step="1" id="tempSet"
+          oninput="document.getElementById('tempSetVal').textContent=this.value"
+          onchange="sendTemp(this.value)">
+        <span class="temp-set-val" id="tempSetVal">25</span>
+      </div>
+      <div class="api-note"><i class="ti ti-link"></i> V3 — UPDATE</div>
+    </div>
+
+    <!-- การตอบกลับ V4 -->
+    <div class="card card-pink full-width">
+      <div class="card-label"><i class="ti ti-message"></i> การตอบกลับ</div>
+      <div class="label-display" id="labelDisplay">รอข้อมูล...</div>
+      <div class="label-input-row">
+        <input type="text" id="labelInput" placeholder="พิมพ์ข้อความที่ต้องการส่ง..." value="Hello">
+        <button class="send-btn" onclick="sendLabel()">
+          <i class="ti ti-send"></i> ส่ง
+        </button>
+      </div>
+      <div class="api-note"><i class="ti ti-link"></i> V4 — UPDATE (string)</div>
+    </div>
+
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  const TOKEN = 'PgrMYNhAYmkmpUD4cSV7dIeybiv7W3Yi';
+  const BASE   = 'https://blynk.cloud/external/api';
+  let switchState = 0;
+
+  function showToast(msg, ok = true) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.className = 'toast show ' + (ok ? 'ok' : 'err');
+    setTimeout(() => { t.className = 'toast'; }, 2500);
+  }
+
+  async function apiGet(url) {
+    const r = await fetch(url);
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return r.text();
+  }
+
+  // ดึงสถานะ V0
+  async function getV0() {
+    try {
+      const val = await apiGet(`${BASE}/get?token=${TOKEN}&V0`);
+      const v = parseInt(val.trim());
+      switchState = v;
+      document.getElementById('toggleBtn').className = 'toggle-btn ' + (v ? 'on' : 'off');
+      document.getElementById('switchDot').className  = 'status-dot ' + (v ? 'dot-on' : 'dot-off');
+      document.getElementById('switchLabel').textContent = v ? 'เปิดอยู่' : 'ปิดอยู่';
+    } catch(e) {
+      showToast('ดึงสถานะ V0 ล้มเหลว', false);
+    }
+  }
+
+  // Toggle V0
+  async function toggleSwitch() {
+    switchState = switchState ? 0 : 1;
+    try {
+      await apiGet(`${BASE}/update?token=${TOKEN}&V0=${switchState}`);
+      document.getElementById('toggleBtn').className = 'toggle-btn ' + (switchState ? 'on' : 'off');
+      document.getElementById('switchDot').className  = 'status-dot ' + (switchState ? 'dot-on' : 'dot-off');
+      document.getElementById('switchLabel').textContent = switchState ? 'เปิดอยู่' : 'ปิดอยู่';
+      showToast('V0 = ' + switchState + (switchState ? ' (เปิด)' : ' (ปิด)'));
+    } catch(e) {
+      showToast('ส่งคำสั่งล้มเหลว', false);
+      switchState = switchState ? 0 : 1;
+    }
+  }
+
+  // อัปเดต UI สไลด์แสง
+  function updateBrightness(v) {
+    document.getElementById('brightnessVal').textContent = v;
+  }
+
+  // ส่งค่าแสง V2
+  async function sendBrightness(v) {
+    try {
+      await apiGet(`${BASE}/update?token=${TOKEN}&V2=${v}`);
+      showToast('ความสว่าง = ' + v);
+    } catch(e) {
+      showToast('ส่งค่าแสงล้มเหลว', false);
+    }
+  }
+
+  // ตั้งค่า LED V1
+  async function setLed(v) {
+    try {
+      await apiGet(`${BASE}/update?token=${TOKEN}&V1=${v}`);
+      const on = v === 1;
+      document.getElementById('ledCircle').className = 'led-circle ' + (on ? 'led-on' : 'led-off');
+      document.getElementById('ledInner').className  = 'led-inner '  + (on ? 'led-inner-on' : 'led-inner-off');
+      document.getElementById('ledStatus').className = 'status-text ' + (on ? 'status-on' : 'status-off');
+      document.getElementById('ledStatus').textContent = on ? 'ออนไลน์' : 'ออฟไลน์';
+      document.getElementById('ledVal').textContent = 'V1 = ' + v;
+      showToast('สถานะ V1 = ' + v);
+    } catch(e) {
+      showToast('อัปเดต LED ล้มเหลว', false);
+    }
+  }
+
+  // ส่งค่าอุณหภูมิ V3
+  async function sendTemp(v) {
+    try {
+      await apiGet(`${BASE}/update?token=${TOKEN}&V3=${v}`);
+      document.getElementById('tempVal').textContent = v;
+      document.getElementById('tempGauge').style.width = v + '%';
+      showToast('อุณหภูมิ = ' + v + '°C');
+    } catch(e) {
+      showToast('ส่งค่าอุณหภูมิล้มเหลว', false);
+    }
+  }
+
+  // ส่งข้อความ V4
+  async function sendLabel() {
+    const txt = document.getElementById('labelInput').value.trim();
+    if (!txt) return;
+    try {
+      await apiGet(`${BASE}/update?token=${TOKEN}&V4=${encodeURIComponent(txt)}`);
+      document.getElementById('labelDisplay').textContent = txt;
+      showToast('ส่งข้อความ: ' + txt);
+    } catch(e) {
+      showToast('ส่งข้อความล้มเหลว', false);
+    }
+  }
+
+  // รีเฟรชทั้งหมด
+  async function refreshAll() {
+    const icon = document.getElementById('refreshIcon');
+    icon.classList.add('spin');
+    await getV0();
+    icon.classList.remove('spin');
+  }
+
+  refreshAll();
+</script>
+</body>
+</html>
